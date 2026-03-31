@@ -1,0 +1,10 @@
+# compiled binaries (root-level build outputs)
+/gateway
+/inventory
+/order
+/user
+services/*/service
+
+# go test artifacts
+*.test
+*.out
