@@ -1,0 +1,73 @@
+version: "3.9"
+
+services:
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4318:4318"
+    depends_on:
+      - jaeger
+
+  gateway:
+    build: ./services/gateway
+    ports:
+      - "8086:8086"
+    environment:
+      GATEWAY_PORT: "8086"
+      ORDER_SERVICE_ADDR: "order-service:50051"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "otel-collector:4317"
+      OTEL_SERVICE_NAME: "gateway"
+    depends_on:
+      - otel-collector
+      - order-service
+
+  order-service:
+    build: ./services/order
+    ports:
+      - "50051:50051"
+    environment:
+      ORDER_PORT: "50051"
+      INVENTORY_SERVICE_ADDR: "inventory-service:50052"
+      USER_SERVICE_ADDR: "user-service:50053"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "otel-collector:4317"
+      OTEL_SERVICE_NAME: "order-service"
+    depends_on:
+      - otel-collector
+      - inventory-service
+      - user-service
+
+  inventory-service:
+    build: ./services/inventory
+    ports:
+      - "50052:50052"
+    environment:
+      INVENTORY_PORT: "50052"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "otel-collector:4317"
+      OTEL_SERVICE_NAME: "inventory-service"
+      INITIAL_STOCK: "item-001:100,item-002:5,item-003:0"
+    depends_on:
+      - otel-collector
+
+  user-service:
+    build: ./services/user
+    ports:
+      - "50053:50053"
+    environment:
+      USER_PORT: "50053"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "otel-collector:4317"
+      OTEL_SERVICE_NAME: "user-service"
+      INITIAL_USERS: "user-001:Alice Chen:alice@example.com:true,user-002:Bob Smith:bob@example.com:false,user-003:Carol Wu:carol@example.com:true"
+    depends_on:
+      - otel-collector
