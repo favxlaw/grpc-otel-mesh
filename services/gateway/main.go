@@ -14,6 +14,9 @@ import (
 
 func main() {
 	cfg := loadConfig()
+	if err := cfg.Validate(); err != nil {
+		log.Fatalf("invalid config: %v", err)
+	}
 
 	shutdown, err := InitTracer(cfg)
 	if err != nil {

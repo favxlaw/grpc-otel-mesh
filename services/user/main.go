@@ -15,6 +15,9 @@ import (
 
 func main() {
 	cfg := loadConfig()
+	if err := cfg.Validate(); err != nil {
+		log.Fatalf("invalid config: %v", err)
+	}
 
 	store := newUserStore(getEnv("INITIAL_USERS", ""))
 
