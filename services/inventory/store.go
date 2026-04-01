@@ -45,6 +45,9 @@ func (s *inventoryStore) checkStock(itemID string, quantity int32) (int32, bool,
 	return available, available >= quantity, true
 }
 
+// reserveStock re-validates availability under the write lock to prevent a TOCTOU race:
+// checkStock may have confirmed sufficient stock, but another goroutine could have reserved
+// the same units between that read and this write if we did not re-check here.
 func (s *inventoryStore) reserveStock(itemID string, quantity int32) (string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
