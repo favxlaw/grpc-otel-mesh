@@ -76,7 +76,7 @@ func (s *orderServer) CreateOrder(ctx context.Context, req *orderspb.CreateOrder
 	})
 
 	if err := g.Wait(); err != nil {
-		return nil, status.Errorf(codes.Internal, "upstream check failed: %v", err)
+		return nil, internalErr("upstream check", err)
 	}
 
 	if !userResp.Valid {
@@ -95,7 +95,7 @@ func (s *orderServer) CreateOrder(ctx context.Context, req *orderspb.CreateOrder
 		OrderId:  orderID,
 	})
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "reserve stock: %v", err)
+		return nil, internalErr("reserve stock", err)
 	}
 
 	s.mu.Lock()
@@ -113,6 +113,10 @@ func (s *orderServer) CreateOrder(ctx context.Context, req *orderspb.CreateOrder
 		Status:  "confirmed",
 		Message: "order created successfully",
 	}, nil
+}
+
+func internalErr(op string, err error) error {
+	return status.Errorf(codes.Internal, "%s: %v", op, err)
 }
 
 func (s *orderServer) GetOrder(ctx context.Context, req *orderspb.GetOrderRequest) (*orderspb.GetOrderResponse, error) {
