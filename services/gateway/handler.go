@@ -47,6 +47,7 @@ func (h *handler) createOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) getOrder(w http.ResponseWriter, r *http.Request) {
+	// Go 1.22 ServeMux supports {id} path parameters natively; no router library needed.
 	orderID := r.PathValue("id")
 
 	resp, err := h.orderClient.GetOrder(r.Context(), &orderspb.GetOrderRequest{
